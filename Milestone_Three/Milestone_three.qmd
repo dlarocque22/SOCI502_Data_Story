@@ -1,6 +1,60 @@
 ---
 title: "Milestone_three"
-format: html
+format: pdf
 author: Daichi Larocque
+absract:
 ---
+
+# Introduction
+
+Well-being is a concept that encapsulates a variety of social factors such as 
+economic capital, community cohesion, education levels, and health. Through
+this framework of well-being, we can interrogate how forms of inequality
+intersect with these dimensions of well-being. This is the goal of the 
+British Columbia (BC) socioeconomic index data, which is a dataset constructed
+through the principal component analysis of the BC Ministry of Education
+socioeconomic status index, the Canadian Index of Social Resilience, the
+Canadian Index of Social Vulnerability, and The Canadian Index of 
+Multiple Deprivation. Combining these data sources, the socioeconomic index 
+(SEI) was created. The dataset uses these statistics in tandem with population
+statistics in all municipal areas. 
+
+The present computational essay will examine how social well-being fluctuates
+among the various municipalities in the Greater Victoria Region and the 
+Metro Vancouver Area. As the two largest metro areas in BC, examining 
+social well-being scores among the two areas will uncover inequalities in
+well-being reports within each area and municipalities.
+
+# Workflow Setup
+
+```{r}
+#| message: false
+
+library(tidyverse)
+```
+
+The following data file was cleaned using the [data cleaning script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Cleaning.qmd)
+and raw SEI data provided by BC Stats. Data cleaning involved the removal of the 
+"calendar year" column as all data are from 2023. Data from municipalities 
+outside the the Greater Victoria or Metro Vancouver area were removed due to the 
+comparative nature of this study, aiming to understand social well-being 
+differences in the two largest metropolitan areas in BC. Next, I renamed
+certain municipalities to better capture their geographic region. For example,
+there were two columns labeled "Langley" which referred to both the Township
+of Langley and the City of Langley. I matched the unique identifier of each 
+region with population statistics to ensure that proper labels were used for
+the associated region. Next, the columns (variables) were renamed for clarity
+of what it is measuring. For instance, the column "POPULATION_ESTIMATE" was 
+renamed as "Population_2023" to capture when population data were
+collected. Next, I limited the amount of decimals to two within each numerical 
+variable. This was done to tidy the data as having more than two decimals 
+will have negligible differences for social well-being variables. 
+
+
+```{r}
+#| message: false
+
+cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index_data.csv")
+```
+
 

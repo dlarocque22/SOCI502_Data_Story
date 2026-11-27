@@ -1,5 +1,6 @@
 ---
 title: "Final_data_story"
 format: html
+author: Daichi Larocque
 ---
 
