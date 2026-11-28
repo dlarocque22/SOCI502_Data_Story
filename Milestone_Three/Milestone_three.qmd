@@ -11,13 +11,7 @@ Well-being is a concept that encapsulates a variety of social factors such as
 economic capital, community cohesion, education levels, and health. Through
 this framework of well-being, we can interrogate how forms of inequality
 intersect with these dimensions of well-being. This is the goal of the 
-British Columbia (BC) socioeconomic index data, which is a dataset constructed
-through the principal component analysis of the BC Ministry of Education
-socioeconomic status index, the Canadian Index of Social Resilience, the
-Canadian Index of Social Vulnerability, and The Canadian Index of 
-Multiple Deprivation. Combining these data sources, the socioeconomic index 
-(SEI) was created. The dataset uses these statistics in tandem with population
-statistics in all municipal areas. 
+British Columbia (BC) socioeconomic index data. 
 
 The present computational essay will examine how social well-being fluctuates
 among the various municipalities in the Greater Victoria Region and the 
@@ -33,8 +27,53 @@ well-being reports within each area and municipalities.
 library(tidyverse)
 ```
 
-The following data file was cleaned using the [data cleaning script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Cleaning.qmd)
-and raw SEI data provided by BC Stats. Data cleaning involved the removal of the 
+# Data
+
+The population of interest for this essay are people living in either the 
+Greater Victoria area or Metro Vancouver area. Both of these metropolitan
+areas are located in the Southwestern coast of British Columbia and represent
+the two largest metropolitan areas on the West coast of Canada. Generally, 
+known for their high cost of living and affluence, Both Greater Victoria
+and Metro Vancouver represent some of the most expensive areas in Canada. Thus,
+examining socioeconomic well-being caters well to these geographic regions,
+as comparisons can be made between each examine relative inequalities that
+exist between-areas and within-areas. Notably, one missing variable from this
+data is the inclusion of Indigenous land, which is aggregated into colonial
+labels used to refer to municipalities within Greater Victoria and Metro 
+Vancouver. The collection of SEI data exists in the colonial framework of
+Western nation-state border drawing, land dispossession, and cultural erasure,
+perpetuating administrative violence against Indigenous communities by 
+aggregating them into these colonial categories. As such, this dataset cannot 
+be used to make commentary on Indigenous communities' social well-being, 
+illustrating a major blind spot within the dataset. This blind spot will
+shape generalization claims that can be made from this data. For example,
+W̱SÁNEĆ first nations are located on the land known today as Central Saanich.
+By aggregating these two places, we lose context into the experiences of
+ W̱SÁNEĆ peoples and how they experience different facets of social 
+well-being. Future data collection for SEI variables should account for
+Indigenous communities as to further understand how social inequality affects
+well-being and creating evidence to shift social services and policy 
+to better accommodate the needs of these communities.
+
+The raw data was obtained by through the BC Data package, which contains 
+functions to search for datasets on many provincially relevant fields. 
+The socioeconomic index data is obtainable through this package and contains 
+social well-being data in each municipal region in BC. It is important to note 
+that SEI data comes in either a detailed model or a longitudinal model, of 
+which this analysis uses the latest detailed model from 2023. The SEI dataset 
+was constructed through a principal component analysis of the BC Ministry of 
+Education socioeconomic status index, the Canadian Index of Social Resilience, 
+the Canadian Index of Social Vulnerability, and The Canadian Index of 
+Multiple Deprivation. Combining these data sources, the socioeconomic index 
+(SEI) was created by BC stats. The dataset uses these statistics in tandem with 
+population statistics in all municipal areas to create a holistic and complete 
+dataset containing social well-being variables, an average age variable, and a 
+population (2023) variable.
+
+# Cleaning
+
+The data file attached in the repository was cleaned using the [data cleaning script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Cleaning.qmd) which was applied to the raw SEI data provided by BC Stats. 
+Data cleaning involved the removal of the 
 "calendar year" column as all data are from 2023. Data from municipalities 
 outside the the Greater Victoria or Metro Vancouver area were removed due to the 
 comparative nature of this study, aiming to understand social well-being 
@@ -47,14 +86,16 @@ the associated region. Next, the columns (variables) were renamed for clarity
 of what it is measuring. For instance, the column "POPULATION_ESTIMATE" was 
 renamed as "Population_2023" to capture when population data were
 collected. Next, I limited the amount of decimals to two within each numerical 
-variable. This was done to tidy the data as having more than two decimals 
-will have negligible differences for social well-being variables. 
-
+variable. This was done to tidy the dataset as having more than two decimals 
+will have negligible differences for social well-being variables. Lastly, the 
+age variable was limited to zero decimals, as age is typically represented in
+whole number and is not a primary variable of analysis. For numeric variables 
+that were cleaned, standard rounding rules were applied.
 
 ```{r}
 #| message: false
 
-cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index_data.csv")
+cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index.csv")
 ```
 
 
