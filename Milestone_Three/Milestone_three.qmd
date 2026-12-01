@@ -13,18 +13,23 @@ this framework of well-being, we can interrogate how forms of inequality
 intersect with these dimensions of well-being. This is the goal of the 
 British Columbia (BC) socioeconomic index data. 
 
-The present computational essay will examine how social well-being fluctuates
+This computational essay will examine how social well-being fluctuates
 among the various municipalities in the Greater Victoria Region and the 
 Metro Vancouver Area. As the two largest metro areas in BC, examining 
 social well-being scores among the two areas will uncover inequalities in
 well-being reports within each area and municipalities.
 
-# Workflow Setup
+**Research Question:** How does socioeconomic index change across various 
+municipalities in the Metro Vancouver and Greater Victoria regions in British 
+Columbia?
+
+# Workflow Set-Up
 
 ```{r}
 #| message: false
 
 library(tidyverse)
+library(scales)
 ```
 
 # Data
@@ -49,7 +54,7 @@ illustrating a major blind spot within the dataset. This blind spot will
 shape generalization claims that can be made from this data. For example,
 W̱SÁNEĆ first nations are located on the land known today as Central Saanich.
 By aggregating these two places, we lose context into the experiences of
- W̱SÁNEĆ peoples and how they experience different facets of social 
+W̱SÁNEĆ peoples and how they experience different facets of social 
 well-being. Future data collection for SEI variables should account for
 Indigenous communities as to further understand how social inequality affects
 well-being and creating evidence to shift social services and policy 
@@ -70,20 +75,22 @@ population statistics in all municipal areas to create a holistic and complete
 dataset containing social well-being variables, an average age variable, and a 
 population (2023) variable.
 
-# Cleaning
+# Cleaning & Testing
 
-The data file attached in the repository was cleaned using the [data cleaning script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Cleaning.qmd) which was applied to the raw SEI data provided by BC Stats. 
-Data cleaning involved the removal of the 
+The raw data file provided by BC Stats was cleaned using the [data cleaning script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Cleaning.qmd). 
+To map out SEI scores across municipalities, relevant data was selected to from
+the raw data to ensure that labels and well-being scores reflected the proper
+municipalities. Data cleaning involved the removal of the 
 "calendar year" column as all data are from 2023. Data from municipalities 
 outside the the Greater Victoria or Metro Vancouver area were removed due to the 
 comparative nature of this study, aiming to understand social well-being 
-differences in the two largest metropolitan areas in BC. Next, I renamed
-certain municipalities to better capture their geographic region. For example,
-there were two columns labeled "Langley" which referred to both the Township
-of Langley and the City of Langley. I matched the unique identifier of each 
-region with population statistics to ensure that proper labels were used for
-the associated region. Next, the columns (variables) were renamed for clarity
-of what it is measuring. For instance, the column "POPULATION_ESTIMATE" was 
+differences in the two largest metropolitan areas in BC. Certain municipalities 
+were renamed to better capture their geographic region. 
+For example, two columns labeled "Langley" (which referred to both the Township
+of Langley and the City of Langley) were matched with unique identifiers 
+and population statistics of each municipality to ensure that proper labels were 
+used for the associated region. Next, the columns (variables) were renamed for 
+clarity of what it is representing. For instance, the column "POPULATION_ESTIMATE" was 
 renamed as "Population_2023" to capture when population data were
 collected. Next, I limited the amount of decimals to two within each numerical 
 variable. This was done to tidy the dataset as having more than two decimals 
@@ -92,10 +99,109 @@ age variable was limited to zero decimals, as age is typically represented in
 whole number and is not a primary variable of analysis. For numeric variables 
 that were cleaned, standard rounding rules were applied.
 
+Two tests were conducted to ensure the data is sound. The data was tested 
+using the [data testing script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Tests.qmd).
+The first test involves checking the class of each variable so that
+municipality is a character variable and all other variables are
+numeric. This test was chosen to ensure that all variables fall under the 
+proper class when running exploratory data analysis. The second test was to
+check for negative values among the numeric variables. Given that each 
+well-being index can only have values from 0-100, checking for negatives
+strengthens confidence in the dataset's integrity.
+
 ```{r}
 #| message: false
 
 cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index.csv")
 ```
 
+# Data Visualization
 
+To get a sense of the data, a lollipop graph was created to visualize the 
+comparative difference in SEI between each municipal region. In addition,
+the dots provide information regarding the estimated population of each
+municipality, adding a layer of depth to the visual. Through this graph, it
+is made abundantly clear that people in the Metro Vancouver Area have higher
+levels of well-being compared to people living in Greater Victoria. However,
+how well-being is conceptualized is inconclusive and would require further
+investigation into the other forms of well-being listed in the dataset such
+as community cohesion, educational attainment, or economic capital. Moreover,
+this data does not tell us about any physical health variables as it is a
+social well-being measure. Further Analysis examining 
+
+```{r}
+#| echo: false
+#| fig-height: 10
+
+metro_vancouver <- c(
+  "Anmore", "Belcarra", "Bowen Island", "Burnaby", "City of Langley",
+  "City of North Vancouver", "Coquitlam", "Delta",
+  "District of North Vancouver", "Electoral Area A (UBC)", "Lions Bay",
+  "Maple Ridge", "New Westminster", "Pitt Meadows", "Port Coquitlam",
+  "Port Moody", "Richmond", "Surrey", "Township of Langley", "Vancouver",
+  "West Vancouver", "White Rock"
+)
+
+cleaned_socioeconomic_index |>
+  mutate(
+    Region = if_else(
+      Municipality %in% metro_vancouver,
+      "Metro Vancouver",
+      "Greater Victoria Region"
+    ),
+    Municipality = fct_reorder(Municipality, Socioeconomic_Index)
+  ) |>
+  ggplot(
+    aes(
+      x = Socioeconomic_Index,
+      y = Municipality,
+      color = Region,
+      size = Population_2023
+    )
+  ) +
+  geom_segment(
+    aes(x = 0, xend = Socioeconomic_Index, y = Municipality, yend = Municipality),
+    color = "grey60",
+    linewidth = 0.6
+  ) +
+  geom_point(alpha = 0.85) +
+  facet_grid(
+    Region ~ .,
+    scales = "free_y",
+    space = "free_y"
+  ) +
+  scale_x_continuous(
+    limits = c(0, 100),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  scale_color_manual(
+    values = c(
+      "Metro Vancouver" = "dodgerblue",
+      "Greater Victoria Region" = "forestgreen"
+    ),
+    guide = "none"
+  ) +
+  scale_size_continuous(
+    range = c(2, 7),
+    name = "2023 Population",
+    labels = label_comma(accuracy = 1)
+  ) +
+  labs(
+    title = "Socioeconomic Index by Metropolitan Region",
+    subtitle = "Dot Size Reflects 2023 Population",
+    x = "Socioeconomic Index (SEI)",
+    y = NULL
+  ) +
+  theme_minimal(
+    base_size = 12
+  ) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    strip.text.y = element_text(face = "bold", angle = 0),
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold"),
+    plot.subtitle = element_text(hjust = 0.5),
+    plot.title.position = "plot"
+  )
+```

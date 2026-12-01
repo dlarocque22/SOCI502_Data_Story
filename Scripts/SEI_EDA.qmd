@@ -44,6 +44,86 @@ cleaned_socioeconomic_index |>
   datasummary_skim(histogram = FALSE)
 ```
 
+## Plotting SEI, Age, and Health
+
+Running this code will print a simple plot that puts SEI on the x-axis and 
+average age on the y-axis for municipalities within the Metro Vancouver and
+Greater Victoria areas. It is important that I plot the data to get a sense
+of the data outside of just viewing summary statistics. I have also created
+a regression line using the geom_smooth argument, which creates a line of
+best fit for y (average age) as a function of x (SEI).
+
+```{r}
+cleaned_socioeconomic_index |>
+  ggplot(
+    aes(
+      x = Socioeconomic_Index, y = Average_Age
+    )
+  ) +
+  geom_point(
+    alpha = 0.5, colour = "forestgreen"
+  ) +
+  geom_smooth(
+    method = "lm", formula = y ~ x, se = FALSE, colour = "black"
+  ) +
+  labs(
+    title = "Average Age and SEI Scores",
+    x = "Socioeconomic Index",
+    y = "Average Age"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      hjust = 0.5, face = "bold"
+    )
+  )
+```
+
+Below, I have crafted a more complex figure, which leveraged SEI, health 
+index, and population. Examining the relationship between SEI (economic, 
+education, community) and health index, I can see a slight positive relationship. 
+Understanding this relationship is important as the SEI index does not include the 
+health dimension. As such, with more statistical testing, I could potentially 
+make claims about the relationship between social well-being and health outcomes in 
+BC. The population variable adds a layer of complexity and gives a glimpse
+into how population is correlated with both the health index and SEI index.
+
+```{r}
+cleaned_socioeconomic_index |>
+  ggplot(
+    aes(
+      x = Socioeconomic_Index, y = Health
+    )
+  ) +
+  geom_point(
+    aes(
+      size = Population_2023),
+    alpha = 0.5, colour = "coral"
+  ) +
+  geom_smooth(
+    method = "lm", formula = y ~ x, se = FALSE, colour = "black"
+  ) +
+  scale_size_area(max_size = 10, labels = scales::label_comma(
+   )
+  ) +
+  labs(
+    title = "Health Index vs. Socieconomic Index Scores",
+    subtitle = "With Municipal Population Statistics",
+    x = "Socioeconomic Index",
+    y = "Health Index",
+    size = "Population (2023)"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(
+      hjust = 0.5, face = "bold"
+    ),
+    plot.subtitle = element_text(
+      hjust = 0.5
+    )
+  )
+```
+
 ## Bar Graphs
 
 First, I want to create a bar graph that shows SEI score by each municipality. I
@@ -147,6 +227,83 @@ cleaned_socioeconomic_index |>
 
 Based on this graph, we can see that SEI index scores are relatively higher 
 in the Metro Vancouver region than the Greater Victoria Region. 
+
+```{r}
+#| echo: false
+#| fig-height: 10
+
+metro_vancouver <- c(
+  "Anmore", "Belcarra", "Bowen Island", "Burnaby", "City of Langley",
+  "City of North Vancouver", "Coquitlam", "Delta",
+  "District of North Vancouver", "Electoral Area A (UBC)", "Lions Bay",
+  "Maple Ridge", "New Westminster", "Pitt Meadows", "Port Coquitlam",
+  "Port Moody", "Richmond", "Surrey", "Township of Langley", "Vancouver",
+  "West Vancouver", "White Rock"
+)
+
+cleaned_socioeconomic_index |>
+  mutate(
+    Region = if_else(
+      Municipality %in% metro_vancouver,
+      "Metro Vancouver",
+      "Greater Victoria Region"
+    ),
+    Municipality = fct_reorder(Municipality, Socioeconomic_Index)
+  ) |>
+  ggplot(
+    aes(
+      x = Socioeconomic_Index,
+      y = Municipality,
+      color = Region,
+      size = Population_2023
+    )
+  ) +
+  geom_segment(
+    aes(x = 0, xend = Socioeconomic_Index, y = Municipality, yend = Municipality),
+    color = "grey60",
+    linewidth = 0.6
+  ) +
+  geom_point(alpha = 0.85) +
+  facet_grid(
+    Region ~ .,
+    scales = "free_y",
+    space = "free_y"
+  ) +
+  scale_x_continuous(
+    limits = c(0, 100),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  scale_color_manual(
+    values = c(
+      "Metro Vancouver" = "dodgerblue",
+      "Greater Victoria Region" = "forestgreen"
+    ),
+    guide = "none"
+  ) +
+  scale_size_continuous(
+    range = c(2, 7),
+    name = "2023 Population",
+    labels = label_comma(accuracy = 1)
+  ) +
+  labs(
+    title = "Socioeconomic Index by Metropolitan Region",
+    subtitle = "Dot Size Reflects 2023 Population",
+    x = "Socioeconomic Index (SEI)",
+    y = NULL
+  ) +
+  theme_minimal(
+    base_size = 12
+  ) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    strip.text.y = element_text(face = "bold", angle = 0),
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, face = "bold"),
+    plot.subtitle = element_text(hjust = 0.5),
+    plot.title.position = "plot"
+  )
+```
 
 ## Box Plot
 
