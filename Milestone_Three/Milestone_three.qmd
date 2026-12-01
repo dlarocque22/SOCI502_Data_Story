@@ -127,7 +127,10 @@ how well-being is conceptualized is inconclusive and would require further
 investigation into the other forms of well-being listed in the dataset such
 as community cohesion, educational attainment, or economic capital. Moreover,
 this data does not tell us about any physical health variables as it is a
-social well-being measure. Further Analysis examining 
+social well-being measure. Further analysis examining the relationship between
+physical health variables and social health variables would also provide
+potential interactions that speak to the influence of social determinants of 
+health.
 
 ```{r}
 #| echo: false
