@@ -7,81 +7,146 @@ author: Daichi Larocque
 ```{r}
 #| message: false
 
-library(bcmaps)
 library(tidyverse)
 library(sf)
+library(bcmaps)
+library(maptiles)
+library(tidyterra)
 library(ggrepel)
-```
-
-```{r}
-cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index.csv")
+library(patchwork)
 ```
 
 ```{r}
 #| message: false
-#| warning: false
-#| fig.width: 11
-#| fig.height: 9
-#| fig.align: "center"
 
-metro_vancouver <- c(
-  "Anmore", "Belcarra", "Bowen Island", "Burnaby", "City of Langley",
-  "City of North Vancouver", "Coquitlam", "Delta", 
-  "District of North Vancouver", "Electoral Area A (UBC)", "Lions Bay", 
-  "Maple Ridge", "New Westminster", "Pitt Meadows", "Port Coquitlam", 
-  "Port Moody", "Richmond", "Surrey", "Township of Langley", "Vancouver", 
-  "West Vancouver", "White Rock"
+cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index.csv")
+```
+
+```{r}
+#| fig-width: 14
+#| fig-height: 8
+#| column: page
+#| warning: false
+#| message: false
+
+csd_boundaries <- census_subdivision() |>
+  filter(str_starts(CENSUS_SUBDIVISION_ID, "5917|5915")) |>
+  select(CSD_UID = CENSUS_SUBDIVISION_ID, Municipality = CENSUS_SUBDIVISION_NAME)
+
+ubc_point  <- st_sfc(st_point(c(-123.246, 49.261)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
+jdf1_point <- st_sfc(st_point(c(-123.665, 48.365)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
+jdf2_point <- st_sfc(st_point(c(-124.415, 48.555)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
+
+
+muni_points <- csd_boundaries |>
+  inner_join(
+    cleaned_socioeconomic_index |>
+      mutate(CSD_UID = as.character(CSD_UID)) |>
+      select(-any_of("Municipality")),
+    by = "CSD_UID"
+  ) |>
+  st_point_on_surface() |>
+  mutate(
+    geometry = case_when(
+      CSD_UID == "5915020" ~ ubc_point,
+      CSD_UID == "5917054" ~ jdf1_point,
+      CSD_UID == "5917056" ~ jdf2_point,
+      TRUE ~ geometry
+    ),
+    Map_Label = case_when(
+      CSD_UID == "5915002" ~ "Langley (City)",
+      CSD_UID == "5915001" ~ "Langley (Township)",
+      CSD_UID == "5915051" ~ "North Vancouver (City)",
+      CSD_UID == "5915046" ~ "North Vancouver (District)",
+      CSD_UID == "5917054" ~ "Juan de Fuca (Part 1)",
+      CSD_UID == "5917056" ~ "Juan de Fuca (Part 2)",
+      TRUE ~ str_remove(Municipality, " \\(.*\\)")
+    )
+  )
+
+make_region_map <- function(data_subset, region_title) {
+  padded_area <- st_buffer(st_as_sfc(st_bbox(data_subset)), dist = 6000)
+  
+  tiles <- get_tiles(
+    x = padded_area,
+    provider = "Esri.WorldGrayCanvas",
+    crop = TRUE,
+    zoom = 10
+  )
+  
+  ggplot() +
+    geom_spatraster_rgb(data = tiles) +
+    geom_sf(
+      data = data_subset,
+      aes(size = Population_2023, fill = Socioeconomic_Index),
+      shape = 21,
+      color = "grey25",
+      stroke = 0.6,
+      alpha = 0.88
+    ) +
+    geom_text_repel(
+      data = data_subset,
+      aes(
+        label = Map_Label,
+        geometry = geometry
+      ),
+      stat = "sf_coordinates",
+      size = 3.2,
+      fontface = "bold",
+      color = "grey20",
+      bg.color = "white",
+      bg.r = 0.15,
+      box.padding = 0.45,
+      point.padding = 0.3,
+      min.segment.length = 0.1,
+      max.overlaps = Inf
+    ) +
+    scale_size_continuous(
+      range = c(3, 15),
+      limits = range(muni_points$Population_2023, na.rm = TRUE),
+      labels = scales::comma,
+      name = "Population (2023)"
+    ) +
+    scale_fill_distiller(
+      palette = "Blues",
+      direction = 1,
+      limits = range(muni_points$Socioeconomic_Index, na.rm = TRUE),
+      name = "SEI Score",
+      guide = guide_colorbar(barwidth = 16, barheight = 0.8)
+    ) +
+    labs(title = region_title) +
+    theme_void() +
+    theme(
+      plot.title = element_text(face = "bold", size = 14, hjust = 0.5, margin = margin(b = 6))
+    )
+}
+
+vic_map <- make_region_map(
+  muni_points |> filter(str_starts(CSD_UID, "5917")),
+  "Greater Victoria"
 )
 
-bc_csd <- census_subdivision()
+van_map <- make_region_map(
+  muni_points |> filter(str_starts(CSD_UID, "5915")),
+  "Metro Vancouver"
+)
 
-SEI_spatial_data <- bc_csd |>
-  inner_join(
-    cleaned_socioeconomic_index |> 
-      mutate(
-        CSD_UID = as.character(CSD_UID),
-        Region = if_else(Municipality %in% metro_vancouver, "Metro Vancouver", "Greater Victoria Region")
-      ),
-    by = c("CENSUS_SUBDIVISION_ID" = "CSD_UID")
-  ) |>
-  filter(Region %in% c("Metro Vancouver", "Greater Victoria Region"))
-
-SEI_centroids <- SEI_spatial_data |>
-  st_centroid(of_largest_polygon = TRUE) |>
-  cbind(st_coordinates(st_centroid(SEI_spatial_data, of_largest_polygon = TRUE)))
-
-ggplot(SEI_spatial_data) +
-  geom_sf(aes(fill = Socioeconomic_Index), colour = "white", linewidth = 0.2) +
-  geom_text_repel(
-    data = SEI_centroids,
-    aes(x = X, y = Y, label = Municipality),
-    size = 3,
-    fontface = "bold",
-    box.padding = 0.5,       
-    point.padding = 0.3,     
-    force = 2,               
-    min.segment.length = 0,  
-    segment.color = "black",
-    segment.size = 0.5,      
-    max.overlaps = Inf       
-  ) +
-  scale_fill_viridis_c(
-    option = "viridis", 
-    direction = -1,
-    name = "SEI Score"
-  ) +
-  labs(
-    title = "Socioeconomic Index Scores Across Metro Vancouver & Greater Victoria",
-    subtitle = "2023 Municipal Well-being Measures with Leader Lines",
-    caption = "Source: BC Stats & bcmaps package"
-  ) +
-  theme_minimal(base_size = 11) +
+((vic_map + van_map) +
+  plot_layout(guides = "collect") &
   theme(
-    plot.title = element_text(hjust = 0.5, face = "bold"),
-    plot.subtitle = element_text(hjust = 0.5),
-    legend.position = "right",
-    panel.grid = element_blank(),
-    axis.text = element_blank(),
-    axis.ticks = element_blank()
+    legend.position = "bottom",
+    legend.box = "vertical",
+    legend.box.just = "center",
+    legend.margin = margin(t = 8, b = 4)
+  )) +
+  plot_annotation(
+    title = "Socioeconomic Index by Municipality (2023)",
+    subtitle = "Bubble Size Represents 2023 Population Estimates",
+    caption = "Source: BC Stats (2023)",
+    theme = theme(
+      plot.title = element_text(face = "bold", size = 16, hjust = 0.5),
+      plot.subtitle = element_text(size = 12, color = "grey30", hjust = 0.5),
+      plot.title.position = "plot"
+    )
   )
 ```
