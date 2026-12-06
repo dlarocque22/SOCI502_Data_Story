@@ -1,5 +1,5 @@
 ---
-title: "Milestone_three"
+title: "Milestone Three: Exploring Social Well-Being in Metro Vancouver and Greater Victoria"
 format: pdf
 author: Daichi Larocque
 absract:
@@ -9,9 +9,10 @@ absract:
 
 Well-being is a concept that encapsulates a variety of social factors such as 
 economic capital, community cohesion, education levels, and health. Through
-this framework of well-being, we can interrogate how forms of inequality
-intersect with these dimensions of well-being. This is the goal of the 
-British Columbia (BC) socioeconomic index data. 
+this framework of well-being, researchers can interrogate how forms of geographic
+inequality intersect with these dimensions. This is the goal of the 
+British Columbia (BC) socioeconomic index data, examining how well-being 
+fluctuates across each municipality in BC.
 
 This computational essay will examine how social well-being fluctuates
 among the various municipalities in the Greater Victoria Region and the 
@@ -209,5 +210,6 @@ cleaned_socioeconomic_index |>
     plot.title.position = "plot"
   )
 ```
+
 
 

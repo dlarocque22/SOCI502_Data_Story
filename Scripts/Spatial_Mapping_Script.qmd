@@ -1,5 +1,5 @@
 ---
-title: "Spatial_Mapping_Script"
+title: "Spatial Mapping Script"
 format: html
 author: Daichi Larocque
 ---
@@ -14,29 +14,57 @@ library(maptiles)
 library(tidyterra)
 library(ggrepel)
 library(patchwork)
+library(scales)
 ```
 
 ```{r}
-#| message: false
-
-cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index.csv")
-```
-
-```{r}
-#| fig-width: 14
-#| fig-height: 8
-#| column: page
+#| fig-width: 9.5
+#| fig-height: 11
 #| warning: false
 #| message: false
+#| echo: false
+
+set.seed(22)
+
+# this code block uses functions from bcmaps and unique identifiers for
+# the respective regions (5917 for Greater Victoria and 5915 for Metro
+# Vancouver) to create a polygon object to define the geographic boundaries
+# of this spatial visualization. 
 
 csd_boundaries <- census_subdivision() |>
   filter(str_starts(CENSUS_SUBDIVISION_ID, "5917|5915")) |>
   select(CSD_UID = CENSUS_SUBDIVISION_ID, Municipality = CENSUS_SUBDIVISION_NAME)
 
-ubc_point  <- st_sfc(st_point(c(-123.246, 49.261)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
-jdf1_point <- st_sfc(st_point(c(-123.665, 48.365)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
-jdf2_point <- st_sfc(st_point(c(-124.415, 48.555)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
+# This block of code turns longitude and latitude to override the automatic 
+# points that are ascribed to Electoral Area A (UBC) and the Juan de Fuca
+# municipalities due to their scattered or irregular shapes. This ensures
+# that the points they are given on the map represent the spaces where
+# population density is largest (e.g Port Renfrew for Juan de Fuca 2).
 
+make_point <- function(lon, lat) {
+  st_sfc(st_point(c(lon, lat)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
+}
+
+# Here, I am just making sure that certain municipalities are being placed
+# in the correct geographical areas using coordinates.
+
+point_overrides <- list(
+  "5915020" = make_point(-123.246, 49.261),   # UBC
+  "5917054" = make_point(-123.665, 48.365),   # Juan de Fuca (Part 1)
+  "5917056" = make_point(-124.415, 48.555),   # Juan de Fuca (Part 2)
+  "5915022" = make_point(-123.121, 49.283),   # City of Vancouver
+  "5915004" = make_point(-122.849, 49.191),   # Surrey
+  "5915025" = make_point(-123.004, 49.228),   # Burnaby
+  "5915015" = make_point(-123.137, 49.167)    # Richmond 
+)
+
+# The next block of code works to prepare the data for
+# ggplot. The first block creates a new object to attach the SEI data 
+# to the unique municipal indicators (CSD_UID's). It also delineates
+# between municipalities that have confusing naming schemes and ensures
+# that accurate labels are being used in the map (e.g. City of Langley vs. 
+# Township of Langley). The st_point_on_surface function ensures that each
+# point will land inside each polygon (municipality).
 
 muni_points <- csd_boundaries |>
   inner_join(
@@ -47,32 +75,56 @@ muni_points <- csd_boundaries |>
   ) |>
   st_point_on_surface() |>
   mutate(
-    geometry = case_when(
-      CSD_UID == "5915020" ~ ubc_point,
-      CSD_UID == "5917054" ~ jdf1_point,
-      CSD_UID == "5917056" ~ jdf2_point,
-      TRUE ~ geometry
-    ),
     Map_Label = case_when(
-      CSD_UID == "5915002" ~ "Langley (City)",
-      CSD_UID == "5915001" ~ "Langley (Township)",
-      CSD_UID == "5915051" ~ "North Vancouver (City)",
-      CSD_UID == "5915046" ~ "North Vancouver (District)",
+      CSD_UID == "5915002" ~ "City of Langley",
+      CSD_UID == "5915001" ~ "Township of Langley",
+      CSD_UID == "5915051" ~ "City of North Vancouver",
+      CSD_UID == "5915046" ~ "District of North Vancouver",
       CSD_UID == "5917054" ~ "Juan de Fuca (Part 1)",
       CSD_UID == "5917056" ~ "Juan de Fuca (Part 2)",
+      CSD_UID == "5915020" ~ "Electoral Area A (UBC)",
       TRUE ~ str_remove(Municipality, " \\(.*\\)")
     )
   )
 
-make_region_map <- function(data_subset, region_title) {
+# This for loop ensures that the three municipalities picked earlier (UBC and
+# Juan de Fuca 1 and 2) will be placed on the proper locations. For all other
+# municipalities are skipped.
+
+for (id in names(point_overrides)) {
+  idx <- which(muni_points$CSD_UID == id)
+  if (length(idx) == 1) st_geometry(muni_points)[idx] <- point_overrides[[id]]
+}
+
+# The two lines of code ensure that population and SEI measurements between
+# each map is consistent.
+
+pop_range <- range(muni_points$Population_2023, na.rm = TRUE)
+sei_range <- range(muni_points$Socioeconomic_Index, na.rm = TRUE)
+
+# The next block of code creates the maps using geographic data from Esri
+# and the existing cleaned SEI data. It sorts the bubbles based on
+# population data so that small municipalities are placed on top of larger ones.
+# The tiles object is created which fetches grey map tiles for the Greater 
+# Victoria and Metro Vancouver region.
+
+make_region_map <- function(data_subset, region_title, zoom = 11) {
+  
+  data_subset <- data_subset |> arrange(desc(Population_2023))
+  
   padded_area <- st_buffer(st_as_sfc(st_bbox(data_subset)), dist = 6000)
   
   tiles <- get_tiles(
     x = padded_area,
     provider = "Esri.WorldGrayCanvas",
     crop = TRUE,
-    zoom = 10
+    zoom = zoom
   )
+
+# The ggplot function is used here to construct the visualization, using
+# various objects that were created earlier to format the maps. Much of this
+# is various formatting arguments to ensure the map is readable and looks
+# tidy.
   
   ggplot() +
     geom_spatraster_rgb(data = tiles) +
@@ -86,67 +138,88 @@ make_region_map <- function(data_subset, region_title) {
     ) +
     geom_text_repel(
       data = data_subset,
-      aes(
-        label = Map_Label,
-        geometry = geometry
-      ),
+      aes(label = Map_Label, geometry = geometry),
       stat = "sf_coordinates",
-      size = 3.2,
+      size = 2.6,
       fontface = "bold",
       color = "grey20",
       bg.color = "white",
       bg.r = 0.15,
-      box.padding = 0.45,
-      point.padding = 0.3,
-      min.segment.length = 0.1,
-      max.overlaps = Inf
+      box.padding = 0.6,
+      point.padding = 0.4,
+      force = 4,
+      force_pull = 0.5,
+      min.segment.length = 0,
+      max.time = 3,
+      max.iter = 50000,
+      max.overlaps = Inf,
+      seed = 22
     ) +
     scale_size_continuous(
-      range = c(3, 15),
-      limits = range(muni_points$Population_2023, na.rm = TRUE),
+      range = c(2, 9),
+      limits = pop_range,
       labels = scales::comma,
       name = "Population (2023)"
     ) +
-    scale_fill_distiller(
-      palette = "Blues",
-      direction = 1,
-      limits = range(muni_points$Socioeconomic_Index, na.rm = TRUE),
+    scale_fill_viridis_c(
+      option = "mako",
+      direction = -1,
+      begin = 0.05,
+      end = 0.95,
+      limits = sei_range,
       name = "SEI Score",
-      guide = guide_colorbar(barwidth = 16, barheight = 0.8)
+      guide = guide_colorbar(
+        theme = theme(
+          legend.key.width  = unit(12, "lines"),
+          legend.key.height = unit(0.8, "lines")
+        )
+      )
     ) +
+    coord_sf(expand = TRUE) +
     labs(title = region_title) +
     theme_void() +
     theme(
-      plot.title = element_text(face = "bold", size = 14, hjust = 0.5, margin = margin(b = 6))
+      plot.title = element_text(face = "bold", size = 14, hjust = 0.5, margin = margin(b = 6)),
+      plot.margin = margin(t = 5, r = 5, b = 25, l =5)
     )
 }
 
+# The next two blocks of code create 
+
 vic_map <- make_region_map(
   muni_points |> filter(str_starts(CSD_UID, "5917")),
-  "Greater Victoria"
+  "Greater Victoria",
+  zoom = 11
 )
 
 van_map <- make_region_map(
   muni_points |> filter(str_starts(CSD_UID, "5915")),
-  "Metro Vancouver"
+  "Metro Vancouver",
+  zoom = 10
 )
 
-((vic_map + van_map) +
-  plot_layout(guides = "collect") &
+# The maps are joined to create a single visualization showing SEI scores
+# within each municipality between both metropolitan areas. Formatting 
+# guidelines are created for the legend and titles. Gave credit to
+# BC Stats and Esri for geospatial data.
+
+(vic_map / van_map) +
+  plot_layout(heights = c(1, 1.5), guides = "collect") +
+  plot_annotation(
+    title    = "Socioeconomic Index by Municipality (2023)",
+    subtitle = "Bubble Size Represents 2023 Population Estimates",
+    caption  = "Source: BC Stats (2023). Basemap: Esri",
+    theme = theme(
+      plot.title    = element_text(face = "bold", size = 16, hjust = 0.5),
+      plot.subtitle = element_text(size = 14, color = "grey30", hjust = 0.5),
+      plot.caption  = element_text(size = 9, color = "grey40"),
+      plot.title.position = "plot"
+    )
+  ) &
   theme(
     legend.position = "bottom",
     legend.box = "vertical",
     legend.box.just = "center",
     legend.margin = margin(t = 8, b = 4)
-  )) +
-  plot_annotation(
-    title = "Socioeconomic Index by Municipality (2023)",
-    subtitle = "Bubble Size Represents 2023 Population Estimates",
-    caption = "Source: BC Stats (2023)",
-    theme = theme(
-      plot.title = element_text(face = "bold", size = 16, hjust = 0.5),
-      plot.subtitle = element_text(size = 12, color = "grey30", hjust = 0.5),
-      plot.title.position = "plot"
-    )
   )
 ```

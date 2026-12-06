@@ -1,6 +1,445 @@
 ---
-title: "Final_data_story"
-format: html
+title: "Comparing Social Well-Being Between the Greater Victoria and Metro Vancouver Regions"
 author: Daichi Larocque
+bibliography: bibliography.bib
+format:
+  pdf:
+    papersize: letter
+    geometry:
+      - margin=0.75in
+    fig-format: png
+    fig-dpi: 300
 ---
 
+# Introduction
+
+Well-being is a concept that encapsulates a variety of social factors such as 
+economic capital, community cohesion, education levels, and health. Through
+this framework of well-being, researchers can interrogate how forms of geographic
+inequality intersect with these dimensions. This is the goal of the 
+British Columbia (BC) socioeconomic index data, examining how well-being 
+fluctuates across each municipality in BC.
+
+This computational essay will examine how social well-being fluctuates
+among the various municipalities in the Greater Victoria Region and the 
+Metro Vancouver Area. As the two largest metro areas in BC, examining 
+social well-being scores among the two areas will uncover inequalities in
+well-being reports within each area and municipalities.
+
+**Research Question:** How does socioeconomic index change across various 
+municipalities in the Metro Vancouver and Greater Victoria regions in British 
+Columbia?
+
+**Artificial Intelligence (AI) Statement:** The culmination of code written
+for this project was created by triangulating information from Rohan 
+Alexander's "Telling Stories with Data" [@Alexander_2023], 
+The R Graph Gallery [@Rgraphgallery], and Claude Sonnet 5.5.
+Specifically, AI was used to help debug and format the mapping visualization. 
+Through this process, I ensured that I understood and took the time to learn 
+what each block of code is executing, which is explained in commented sections
+within the code blocks for the spatial mapping visualization.
+
+# Workflow Set-Up
+
+```{r}
+#| message: false
+
+library(tidyverse)
+library(sf)
+library(bcmaps)
+library(maptiles)
+library(tidyterra)
+library(ggrepel)
+library(patchwork)
+library(scales)
+```
+
+# Data
+
+The population of interest for this essay are people living in either the 
+Greater Victoria area or Metro Vancouver area. Both of these metropolitan
+areas are located in the Southwestern coast of British Columbia and represent
+the two largest metropolitan areas on the West coast of Canada. Generally, 
+known for their high cost of living and affluence, Both Greater Victoria
+and Metro Vancouver represent some of the most expensive areas in Canada. Thus,
+examining socioeconomic well-being caters well to these geographic regions,
+as comparisons can be made between each examine relative inequalities that
+exist between-areas and within-areas. Notably, one missing variable from this
+data is the inclusion of Indigenous land, which is aggregated into colonial
+labels used to refer to municipalities within Greater Victoria and Metro 
+Vancouver. The collection of SEI data exists in the colonial framework of
+Western nation-state border drawing, land dispossession, and cultural erasure,
+perpetuating administrative violence against Indigenous communities by 
+aggregating them into these colonial categories. As such, this dataset cannot 
+be used to make commentary on Indigenous communities' social well-being, 
+illustrating a major blind spot within the dataset. This blind spot will
+shape generalization claims that can be made from this data. For example,
+W̱SÁNEĆ first nations are located on the land known today as Central Saanich.
+By aggregating these two places, we lose context into the experiences of
+W̱SÁNEĆ peoples and how they experience different facets of social 
+well-being. Future data collection for SEI variables should account for
+Indigenous communities as to further understand how social inequality affects
+well-being and creating evidence to shift social services and policy 
+to better accommodate the needs of these communities.
+
+The raw data was obtained by through the BC Data package, which contains 
+functions to search for datasets on many provincially relevant fields. 
+The socioeconomic index data is obtainable through this package and contains 
+social well-being data in each municipal region in BC. It is important to note 
+that SEI data comes in either a detailed model or a longitudinal model, of 
+which this analysis uses the latest detailed model from 2023. The SEI dataset 
+was constructed through a principal component analysis of the BC Ministry of 
+Education socioeconomic status index, the Canadian Index of Social Resilience, 
+the Canadian Index of Social Vulnerability, and The Canadian Index of 
+Multiple Deprivation. Combining these data sources, the socioeconomic index 
+(SEI) was created by BC stats. The dataset uses these statistics in tandem with 
+population statistics in all municipal areas to create a holistic and complete 
+dataset containing social well-being variables, an average age variable, and a 
+population (2023) variable.
+
+# Cleaning & Testing
+
+```{r}
+#| message: false
+
+cleaned_socioeconomic_index <- read_csv("cleaned_socioeconomic_index.csv")
+```
+
+The raw data file provided by BC Stats was cleaned using the [data cleaning script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Cleaning.qmd). 
+To map out SEI scores across municipalities, relevant data was selected to from
+the raw data to ensure that labels and well-being scores reflected the proper
+municipalities. Data cleaning involved the removal of the 
+"calendar year" column as all data are from 2023. Data from municipalities 
+outside the the Greater Victoria or Metro Vancouver area were removed due to the 
+comparative nature of this study, aiming to understand social well-being 
+differences in the two largest metropolitan areas in BC. Certain municipalities 
+were renamed to better capture their geographic region. 
+For example, two columns labeled "Langley" (which referred to both the Township
+of Langley and the City of Langley) were matched with unique identifiers 
+and population statistics of each municipality to ensure that proper labels were 
+used for the associated region. Next, the columns (variables) were renamed for 
+clarity of what it is representing. For instance, the column "POPULATION_ESTIMATE" was 
+renamed as "Population_2023" to capture when population data were
+collected. Next, I limited the amount of decimals to two within each numerical 
+variable. This was done to tidy the dataset as having more than two decimals 
+will have negligible differences for social well-being variables. Lastly, the 
+age variable was limited to zero decimals, as age is typically represented in
+whole number and is not a primary variable of analysis. For numeric variables 
+that were cleaned, standard rounding rules were applied.
+
+Two tests were conducted to ensure the data is sound. The data was tested 
+using the [data testing script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Tests.qmd).
+The first test involves checking the class of each variable so that
+municipality is a character variable and all other variables are
+numeric. This test was chosen to ensure that all variables fall under the 
+proper class when running exploratory data analysis. The second test was to
+check for negative values among the numeric variables. Given that each 
+well-being index can only have values from 0-100, checking for negatives
+strengthens confidence in the dataset's integrity.
+
+# Data Visualization
+
+Two main visualizations were created to understand how SEI differs between
+each municipal regions
+
+To get a sense of the data, a lollipop graph was created to visualize the 
+comparative difference in SEI between each municipal region. In addition,
+the dots provide information regarding the estimated population of each
+municipality, adding a layer of depth to the visual. Through this graph, it
+is made abundantly clear that people in the Metro Vancouver Area have higher
+levels of well-being compared to people living in Greater Victoria. However,
+how well-being is conceptualized is inconclusive and would require further
+investigation into the other forms of well-being listed in the dataset such
+as community cohesion, educational attainment, or economic capital. Moreover,
+this data does not tell us about any physical health variables as it is a
+social well-being measure. Further analysis examining the relationship between
+physical health variables and social health variables would also provide
+potential interactions that speak to the influence of social determinants of 
+health.
+
+```{r}
+#| echo: false
+#| fig-width: 11
+#| fig-height: 12
+#| out-width: "100%"
+
+metro_vancouver <- c(
+  "Anmore", "Belcarra", "Bowen Island", "Burnaby", "City of Langley",
+  "City of North Vancouver", "Coquitlam", "Delta", "District of North Vancouver",
+  "Electoral Area A (UBC)", "Lions Bay", "Maple Ridge", "New Westminster",
+  "Pitt Meadows", "Port Coquitlam", "Port Moody", "Richmond", "Surrey",
+  "Township of Langley", "Tsawwassen First Nation", "Vancouver", 
+  "West Vancouver", "White Rock"
+)
+
+cleaned_socioeconomic_index |>
+  mutate(
+    Region = if_else(
+      Municipality %in% metro_vancouver,
+      "Metro\nVancouver",
+      "Greater Victoria\nRegion"
+    ),
+    Municipality = fct_reorder(Municipality, Socioeconomic_Index)
+  ) |>
+  ggplot(
+    aes(
+      x = Socioeconomic_Index,
+      y = Municipality,
+      color = Region
+    )
+  ) +
+  geom_segment(
+    aes(x = 0, xend = Socioeconomic_Index, y = Municipality, yend = Municipality),
+    color = "grey60",
+    linewidth = 0.6
+  ) +
+  geom_point(aes(size = Population_2023), alpha = 0.85) +
+  facet_grid(
+    Region ~ .,
+    scales = "free_y",
+    space = "free_y"
+  ) +
+  scale_x_continuous(
+    breaks = seq(0, 100, by = 10),
+    expand = expansion(mult = c(0, 0.03))
+  ) +
+  coord_cartesian(xlim = c(0, 100)) +
+  scale_color_manual(
+    values = c(
+      "Metro\nVancouver" = "dodgerblue",
+      "Greater Victoria\nRegion" = "forestgreen"
+    ),
+    guide = "none"
+  ) +
+  scale_size_continuous(
+    range = c(2, 7),
+    name = "2023 Population",
+    labels = label_comma(accuracy = 1)
+  ) +
+  labs(
+    title = "Socioeconomic Index by Metropolitan Region",
+    subtitle = "Dot Size Reflects 2023 Population",
+    x = "Socioeconomic Index (SEI)",
+    y = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor = element_blank(),
+    axis.line.x = element_line(color = "grey40", linewidth = 0.4),
+    strip.text.y = element_text(face = "bold", angle = 0),
+    legend.position = "bottom",
+    plot.title = element_text(hjust = 0.5, size =16, face = "bold"),
+    plot.subtitle = element_text(hjust = 0.5, size = 14),
+    plot.title.position = "plot"
+  )
+```
+
+```{r}
+#| fig-width: 9.5
+#| fig-height: 11
+#| warning: false
+#| message: false
+#| echo: false
+
+set.seed(22)
+
+# this code block uses functions from bcmaps and unique identifiers for
+# the respective regions (5917 for Greater Victoria and 5915 for Metro
+# Vancouver) to create a polygon object to define the geographic boundaries
+# of this spatial visualization. 
+
+csd_boundaries <- census_subdivision() |>
+  filter(str_starts(CENSUS_SUBDIVISION_ID, "5917|5915")) |>
+  select(CSD_UID = CENSUS_SUBDIVISION_ID, Municipality = CENSUS_SUBDIVISION_NAME)
+
+# This block of code turns longitude and latitude to override the automatic 
+# points that are ascribed to Electoral Area A (UBC) and the Juan de Fuca
+# municipalities due to their scattered or irregular shapes. This ensures
+# that the points they are given on the map represent the spaces where
+# population density is largest (e.g Port Renfrew for Juan de Fuca 2).
+
+make_point <- function(lon, lat) {
+  st_sfc(st_point(c(lon, lat)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
+}
+
+# Here, I am just making sure that certain municipalities are being placed
+# in the correct geographical areas using coordinates.
+
+point_overrides <- list(
+  "5915020" = make_point(-123.246, 49.261),   # UBC
+  "5917054" = make_point(-123.665, 48.365),   # Juan de Fuca (Part 1)
+  "5917056" = make_point(-124.415, 48.555),   # Juan de Fuca (Part 2)
+  "5915022" = make_point(-123.121, 49.283),   # City of Vancouver
+  "5915004" = make_point(-122.849, 49.191),   # Surrey
+  "5915025" = make_point(-123.004, 49.228),   # Burnaby
+  "5915015" = make_point(-123.137, 49.167)    # Richmond 
+)
+
+# The next block of code works to prepare the data for
+# ggplot. The first block creates a new object to attach the SEI data 
+# to the unique municipal indicators (CSD_UID's). It also delineates
+# between municipalities that have confusing naming schemes and ensures
+# that accurate labels are being used in the map (e.g. City of Langley vs. 
+# Township of Langley). The st_point_on_surface function ensures that each
+# point will land inside each polygon (municipality).
+
+muni_points <- csd_boundaries |>
+  inner_join(
+    cleaned_socioeconomic_index |>
+      mutate(CSD_UID = as.character(CSD_UID)) |>
+      select(-any_of("Municipality")),
+    by = "CSD_UID"
+  ) |>
+  st_point_on_surface() |>
+  mutate(
+    Map_Label = case_when(
+      CSD_UID == "5915002" ~ "City of Langley",
+      CSD_UID == "5915001" ~ "Township of Langley",
+      CSD_UID == "5915051" ~ "City of North Vancouver",
+      CSD_UID == "5915046" ~ "District of North Vancouver",
+      CSD_UID == "5917054" ~ "Juan de Fuca (Part 1)",
+      CSD_UID == "5917056" ~ "Juan de Fuca (Part 2)",
+      CSD_UID == "5915020" ~ "Electoral Area A (UBC)",
+      TRUE ~ str_remove(Municipality, " \\(.*\\)")
+    )
+  )
+
+# This for loop ensures that the three municipalities picked earlier (UBC and
+# Juan de Fuca 1 and 2) will be placed on the proper locations. For all other
+# municipalities are skipped.
+
+for (id in names(point_overrides)) {
+  idx <- which(muni_points$CSD_UID == id)
+  if (length(idx) == 1) st_geometry(muni_points)[idx] <- point_overrides[[id]]
+}
+
+# The two lines of code ensure that population and SEI measurements between
+# each map is consistent.
+
+pop_range <- range(muni_points$Population_2023, na.rm = TRUE)
+sei_range <- range(muni_points$Socioeconomic_Index, na.rm = TRUE)
+
+# The next block of code creates the maps using geographic data from Esri
+# and the existing cleaned SEI data. It sorts the bubbles based on
+# population data so that small municipalities are placed on top of larger ones.
+# The tiles object is created which fetches grey map tiles for the Greater 
+# Victoria and Metro Vancouver region.
+
+make_region_map <- function(data_subset, region_title, zoom = 11) {
+  
+  data_subset <- data_subset |> arrange(desc(Population_2023))
+  
+  padded_area <- st_buffer(st_as_sfc(st_bbox(data_subset)), dist = 6000)
+  
+  tiles <- get_tiles(
+    x = padded_area,
+    provider = "Esri.WorldGrayCanvas",
+    crop = TRUE,
+    zoom = zoom
+  )
+
+# The ggplot function is used here to construct the visualization, using
+# various objects that were created earlier to format the maps. Much of this
+# is various formatting arguments to ensure the map is readable and looks
+# tidy.
+  
+  ggplot() +
+    geom_spatraster_rgb(data = tiles) +
+    geom_sf(
+      data = data_subset,
+      aes(size = Population_2023, fill = Socioeconomic_Index),
+      shape = 21,
+      color = "grey25",
+      stroke = 0.6,
+      alpha = 0.88
+    ) +
+    geom_text_repel(
+      data = data_subset,
+      aes(label = Map_Label, geometry = geometry),
+      stat = "sf_coordinates",
+      size = 2.6,
+      fontface = "bold",
+      color = "grey20",
+      bg.color = "white",
+      bg.r = 0.15,
+      box.padding = 0.6,
+      point.padding = 0.4,
+      force = 4,
+      force_pull = 0.5,
+      min.segment.length = 0,
+      max.time = 3,
+      max.iter = 50000,
+      max.overlaps = Inf,
+      seed = 22
+    ) +
+    scale_size_continuous(
+      range = c(2, 9),
+      limits = pop_range,
+      labels = scales::comma,
+      name = "Population (2023)"
+    ) +
+    scale_fill_viridis_c(
+      option = "mako",
+      direction = -1,
+      begin = 0.05,
+      end = 0.95,
+      limits = sei_range,
+      name = "SEI Score",
+      guide = guide_colorbar(
+        theme = theme(
+          legend.key.width  = unit(12, "lines"),
+          legend.key.height = unit(0.8, "lines")
+        )
+      )
+    ) +
+    coord_sf(expand = TRUE) +
+    labs(title = region_title) +
+    theme_void() +
+    theme(
+      plot.title = element_text(face = "bold", size = 14, hjust = 0.5, margin = margin(b = 6)),
+      plot.margin = margin(t = 5, r = 5, b = 25, l =5)
+    )
+}
+
+# The next two blocks of code create 
+
+vic_map <- make_region_map(
+  muni_points |> filter(str_starts(CSD_UID, "5917")),
+  "Greater Victoria",
+  zoom = 11
+)
+
+van_map <- make_region_map(
+  muni_points |> filter(str_starts(CSD_UID, "5915")),
+  "Metro Vancouver",
+  zoom = 10
+)
+
+# The maps are joined to create a single visualization showing SEI scores
+# within each municipality between both metropolitan areas. Formatting 
+# guidelines are created for the legend and titles. Gave credit to
+# BC Stats and Esri for geospatial data.
+
+(vic_map / van_map) +
+  plot_layout(heights = c(1, 1.5), guides = "collect") +
+  plot_annotation(
+    title    = "Socioeconomic Index by Municipality (2023)",
+    subtitle = "Bubble Size Represents 2023 Population Estimates",
+    caption  = "Source: BC Stats (2023). Basemap: Esri",
+    theme = theme(
+      plot.title    = element_text(face = "bold", size = 16, hjust = 0.5),
+      plot.subtitle = element_text(size = 14, color = "grey30", hjust = 0.5),
+      plot.caption  = element_text(size = 9, color = "grey40"),
+      plot.title.position = "plot"
+    )
+  ) &
+  theme(
+    legend.position = "bottom",
+    legend.box = "vertical",
+    legend.box.just = "center",
+    legend.margin = margin(t = 8, b = 4)
+  )
+```
+
+# References
