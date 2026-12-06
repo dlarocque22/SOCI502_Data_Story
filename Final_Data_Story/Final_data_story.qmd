@@ -2,13 +2,7 @@
 title: "Comparing Social Well-Being Between the Greater Victoria and Metro Vancouver Regions"
 author: Daichi Larocque
 bibliography: bibliography.bib
-format:
-  pdf:
-    papersize: letter
-    geometry:
-      - margin=0.75in
-    fig-format: png
-    fig-dpi: 300
+format: pdf
 ---
 
 # Introduction
@@ -24,7 +18,9 @@ This computational essay will examine how social well-being fluctuates
 among the various municipalities in the Greater Victoria Region and the 
 Metro Vancouver Area. As the two largest metro areas in BC, examining 
 social well-being scores among the two areas will uncover inequalities in
-well-being reports within each area and municipalities.
+well-being reports within each area and municipalities. To explore
+this relationship, I will use various packages such as Tidyverse to organize
+the workflow [@tidyverse].
 
 **Research Question:** How does socioeconomic index change across various 
 municipalities in the Metro Vancouver and Greater Victoria regions in British 
@@ -58,22 +54,21 @@ library(scales)
 
 The population of interest for this essay are people living in either the 
 Greater Victoria area or Metro Vancouver area. Both of these metropolitan
-areas are located in the Southwestern coast of British Columbia and represent
-the two largest metropolitan areas on the West coast of Canada. Generally, 
-known for their high cost of living and affluence, Both Greater Victoria
-and Metro Vancouver represent some of the most expensive areas in Canada. Thus,
-examining socioeconomic well-being caters well to these geographic regions,
-as comparisons can be made between each examine relative inequalities that
-exist between-areas and within-areas. Notably, one missing variable from this
-data is the inclusion of Indigenous land, which is aggregated into colonial
-labels used to refer to municipalities within Greater Victoria and Metro 
-Vancouver. The collection of SEI data exists in the colonial framework of
-Western nation-state border drawing, land dispossession, and cultural erasure,
-perpetuating administrative violence against Indigenous communities by 
-aggregating them into these colonial categories. As such, this dataset cannot 
-be used to make commentary on Indigenous communities' social well-being, 
-illustrating a major blind spot within the dataset. This blind spot will
-shape generalization claims that can be made from this data. For example,
+areas are located on the West coast of BC and represent the two largest 
+metropolitan areas in BC. Generally, known for their high cost of living and 
+affluence, both Greater Victoria and Metro Vancouver represent some of the most 
+expensive areas in Canada. Thus, examining socioeconomic well-being caters well 
+to these geographic regions, as comparisons can be made between each to examine 
+relative inequalities that exist between-areas and within-areas. Notably, one 
+missing variable from this data is the inclusion of Indigenous nations and land, 
+which is aggregated into colonial labels used to refer to municipalities within 
+Greater Victoria and Metro Vancouver. The collection of SEI data exists in the 
+colonial framework of Western nation-state border drawing, land dispossession, 
+and cultural erasure, perpetuating administrative violence against Indigenous 
+communities by aggregating them into these colonial categories. As such, this 
+dataset cannot be used to make commentary on Indigenous communities' social 
+well-being, illustrating a major blind spot within the dataset. This blind spot 
+will shape generalization claims that can be made from this data. For example,
 W̱SÁNEĆ first nations are located on the land known today as Central Saanich.
 By aggregating these two places, we lose context into the experiences of
 W̱SÁNEĆ peoples and how they experience different facets of social 
@@ -82,8 +77,8 @@ Indigenous communities as to further understand how social inequality affects
 well-being and creating evidence to shift social services and policy 
 to better accommodate the needs of these communities.
 
-The raw data was obtained by through the BC Data package, which contains 
-functions to search for datasets on many provincially relevant fields. 
+The raw data was obtained by through the BC Data package [@bcstats2026sei; @bcdata], 
+which contains functions to search for datasets on many provincially relevant fields. 
 The socioeconomic index data is obtainable through this package and contains 
 social well-being data in each municipal region in BC. It is important to note 
 that SEI data comes in either a detailed model or a longitudinal model, of 
@@ -94,8 +89,8 @@ the Canadian Index of Social Vulnerability, and The Canadian Index of
 Multiple Deprivation. Combining these data sources, the socioeconomic index 
 (SEI) was created by BC stats. The dataset uses these statistics in tandem with 
 population statistics in all municipal areas to create a holistic and complete 
-dataset containing social well-being variables, an average age variable, and a 
-population (2023) variable.
+dataset containing social well-being variables, a physical health variable,
+an average age variable, and a population (2023) variable.
 
 # Cleaning & Testing
 
@@ -125,7 +120,7 @@ variable. This was done to tidy the dataset as having more than two decimals
 will have negligible differences for social well-being variables. Lastly, the 
 age variable was limited to zero decimals, as age is typically represented in
 whole number and is not a primary variable of analysis. For numeric variables 
-that were cleaned, standard rounding rules were applied.
+that were cleaned, standard mathematical rounding rules were applied.
 
 Two tests were conducted to ensure the data is sound. The data was tested 
 using the [data testing script](https://github.com/dlarocque22/SOCI502_Data_Story/blob/main/Scripts/SEI_Data_Tests.qmd).
@@ -147,15 +142,34 @@ comparative difference in SEI between each municipal region. In addition,
 the dots provide information regarding the estimated population of each
 municipality, adding a layer of depth to the visual. Through this graph, it
 is made abundantly clear that people in the Metro Vancouver Area have higher
-levels of well-being compared to people living in Greater Victoria. However,
-how well-being is conceptualized is inconclusive and would require further
-investigation into the other forms of well-being listed in the dataset such
-as community cohesion, educational attainment, or economic capital. Moreover,
+levels of well-being compared to people living in Greater Victoria. Population
+also seems to not have much of a relationship with SEI, as many of the 
+densely populated municipalities (Vancouver, Surrey, Richmond, Saanich, Victoria)
+lie somewhere in the middle of the graph. Through this visualization
+it is inconclusive how community, education, and economics are distributed
+among each municipality. An investigation into the other forms of well-being 
+listed in the dataset such as community cohesion, educational attainment, or 
+economic capital would prove to give more directed findings. Moreover,
 this data does not tell us about any physical health variables as it is a
 social well-being measure. Further analysis examining the relationship between
 physical health variables and social health variables would also provide
 potential interactions that speak to the influence of social determinants of 
 health.
+
+The second visualization is a map of both the Greater Victoria and Metro
+Vancouver area, where bubble size is used to represent population and 
+dark colour indicates higher SEI scores. Various spatial mapping, polygon, and 
+vector packages where used to create this graph [@maptiles; @tidyterra; @Pebesma_2023; 
+@Pebesma_2018; @patchwork; @ggrepel; @bcmaps; @scales]. Through this 
+visualization, claims can be made regarding how SEI clusters along various 
+geographical landscapes. For instance, the norther region of the Metro Vancouver 
+have higher scores than the Southern regions. We see a similar pattern in 
+Greater Victoria with the exception of Oak Bay, which is marked by higher 
+affluence and economic capital. Although we cannot make any claims regarding 
+the statistical or substantive significance of these differences, they lay the 
+groundwork for future investigation into the geographic well-being inequalities
+between municipalities.
+
 
 ```{r}
 #| echo: false
@@ -270,7 +284,7 @@ point_overrides <- list(
   "5915020" = make_point(-123.246, 49.261),   # UBC
   "5917054" = make_point(-123.665, 48.365),   # Juan de Fuca (Part 1)
   "5917056" = make_point(-124.415, 48.555),   # Juan de Fuca (Part 2)
-  "5915022" = make_point(-123.121, 49.283),   # City of Vancouver
+  "5915022" = make_point(-123.121, 49.283),   # Vancouver
   "5915004" = make_point(-122.849, 49.191),   # Surrey
   "5915025" = make_point(-123.004, 49.228),   # Burnaby
   "5915015" = make_point(-123.137, 49.167)    # Richmond 
@@ -441,5 +455,7 @@ van_map <- make_region_map(
     legend.margin = margin(t = 8, b = 4)
   )
 ```
+
+# Conclusion
 
 # References
