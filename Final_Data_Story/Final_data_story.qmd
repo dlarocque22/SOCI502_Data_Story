@@ -459,8 +459,9 @@ van_map <- make_region_map(
 This essay has examined the regional difference in social well-being
 between and within the Greater Victoria Region and Metro Vancouver 
 Area. This process detailed the origin and significance of the SEI index created 
-by BC Stats. Then the data cleaning and testing methods were outlined, justifying the decisions made in the process. Two graphs were chosen to represent the data, a lollipop graph
-displayed the comparative SEI scores between Greater Victoria and Metro
+by BC Stats. Then the data cleaning and testing methods were outlined, justifying 
+the decisions made in the process. Two graphs were chosen to represent the data, 
+a lollipop graph displayed the comparative SEI scores between Greater Victoria and Metro
 Vancouver, showing that Metro Vancouver has relatively higher SEI scores.
 The geographical map gives more context into these dynamics,
 situating social well-being as geographically dependent. Although this 
