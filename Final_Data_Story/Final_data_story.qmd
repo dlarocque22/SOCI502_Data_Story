@@ -31,7 +31,7 @@ for this project was created by triangulating information from Rohan
 Alexander's "Telling Stories with Data" [@Alexander_2023], 
 The R Graph Gallery [@Rgraphgallery], and Claude Sonnet 5.5.
 Specifically, AI was used to help debug and format the mapping visualization. 
-Through this process, I ensured that I understood and took the time to learn 
+Through this process, I ensured to take the time to learn 
 what each block of code is executing, which is explained in commented sections
 within the code blocks for the spatial mapping visualization.
 
@@ -53,7 +53,7 @@ library(scales)
 # Data
 
 The population of interest for this essay are people living in either the 
-Greater Victoria area or Metro Vancouver area. Both of these metropolitan
+Greater Victoria Region or Metro Vancouver Area. Both of these metropolitan
 areas are located on the West coast of BC and represent the two largest 
 metropolitan areas in BC. Generally, known for their high cost of living and 
 affluence, both Greater Victoria and Metro Vancouver represent some of the most 
@@ -90,7 +90,8 @@ Multiple Deprivation. Combining these data sources, the socioeconomic index
 (SEI) was created by BC stats. The dataset uses these statistics in tandem with 
 population statistics in all municipal areas to create a holistic and complete 
 dataset containing social well-being variables, a physical health variable,
-an average age variable, and a population (2023) variable.
+an average age variable, and a population (2023) variable. To access the raw
+data, please see the [data repository](https://github.com/dlarocque22/SOCI502_Data_Story/tree/main/Data).
 
 # Cleaning & Testing
 
@@ -139,22 +140,19 @@ each municipal regions
 
 To get a sense of the data, a lollipop graph was created to visualize the 
 comparative difference in SEI between each municipal region. In addition,
-the dots provide information regarding the estimated population of each
+the dots provide information regarding the population of each
 municipality, adding a layer of depth to the visual. Through this graph, it
-is made abundantly clear that people in the Metro Vancouver Area have higher
-levels of well-being compared to people living in Greater Victoria. Population
-also seems to not have much of a relationship with SEI, as many of the 
-densely populated municipalities (Vancouver, Surrey, Richmond, Saanich, Victoria)
-lie somewhere in the middle of the graph. Through this visualization
-it is inconclusive how community, education, and economics are distributed
-among each municipality. An investigation into the other forms of well-being 
-listed in the dataset such as community cohesion, educational attainment, or 
-economic capital would prove to give more directed findings. Moreover,
-this data does not tell us about any physical health variables as it is a
-social well-being measure. Further analysis examining the relationship between
-physical health variables and social health variables would also provide
-potential interactions that speak to the influence of social determinants of 
-health.
+seems that people in the Metro Vancouver Area have higher
+levels of social well-being compared to people living in Greater Victoria. 
+Through this visualization it is inconclusive how dimensions of community, 
+education, and economics are distributed among each municipality. An 
+investigation into the other forms of well-being listed in the dataset such as 
+community cohesion, educational attainment, or economic capital would prove to 
+give more directed findings. Moreover,this data does not tell us about any 
+physical health variables as it is a social well-being measure. Further analysis 
+examining the relationship between physical health variables and social health 
+variables would also provide potential interactions that speak to the influence 
+of social determinants of health.
 
 The second visualization is a map of both the Greater Victoria and Metro
 Vancouver area, where bubble size is used to represent population and 
@@ -162,14 +160,13 @@ dark colour indicates higher SEI scores. Various spatial mapping, polygon, and
 vector packages where used to create this graph [@maptiles; @tidyterra; @Pebesma_2023; 
 @Pebesma_2018; @patchwork; @ggrepel; @bcmaps; @scales]. Through this 
 visualization, claims can be made regarding how SEI clusters along various 
-geographical landscapes. For instance, the norther region of the Metro Vancouver 
+geographical landscapes. For instance, the northern region of the Metro Vancouver 
 have higher scores than the Southern regions. We see a similar pattern in 
 Greater Victoria with the exception of Oak Bay, which is marked by higher 
 affluence and economic capital. Although we cannot make any claims regarding 
 the statistical or substantive significance of these differences, they lay the 
 groundwork for future investigation into the geographic well-being inequalities
 between municipalities.
-
 
 ```{r}
 #| echo: false
@@ -267,18 +264,18 @@ csd_boundaries <- census_subdivision() |>
   filter(str_starts(CENSUS_SUBDIVISION_ID, "5917|5915")) |>
   select(CSD_UID = CENSUS_SUBDIVISION_ID, Municipality = CENSUS_SUBDIVISION_NAME)
 
-# This block of code turns longitude and latitude to override the automatic 
-# points that are ascribed to Electoral Area A (UBC) and the Juan de Fuca
-# municipalities due to their scattered or irregular shapes. This ensures
-# that the points they are given on the map represent the spaces where
-# population density is largest (e.g Port Renfrew for Juan de Fuca 2).
+# This block of code creates a spatial point object to transform coordinate
+# points that are ascribed to various municipalities due to their scattered or 
+# irregular shapes. This makes it so that the points they are given on the map 
+# represent the spaces where population density is largest (e.g Port Renfrew for 
+# Juan de Fuca 2).
 
 make_point <- function(lon, lat) {
   st_sfc(st_point(c(lon, lat)), crs = 4326) |> st_transform(st_crs(csd_boundaries))
 }
 
-# Here, I am just making sure that certain municipalities are being placed
-# in the correct geographical areas using coordinates.
+# Here, I am checking that certain municipalities are being placed in the correct 
+# geographical areas using coordinates.
 
 point_overrides <- list(
   "5915020" = make_point(-123.246, 49.261),   # UBC
@@ -457,5 +454,20 @@ van_map <- make_region_map(
 ```
 
 # Conclusion
+
+This essay has examined the regional difference in social well-being
+between and within the Greater Victoria Region and Metro Vancouver 
+Area. This process was conducted by explaining the origin and 
+significance of the SEI index created by BC Stats. Then the data cleaning 
+and testing methods were outlined, justifying the decisions made in the
+process. Two graphs were chosen to represent the data, a lollipop graph
+illuminated the comparative SEI scores between Greater Victoria and Metro
+Vancouver, showing that Metro Vancouver has relatively higher SEI scores.
+The geographical map gives more context into these dynamics,
+situating social well-being as geographically dependent. Although this 
+analysis cannot make claims about inferential relationships, these graphs
+tell a story about how well-being is distributed across the two largest
+metropolitan regions in BC, necessitating further statistical testing to 
+uncover significant inequalities in social well-being across these regions.
 
 # References
