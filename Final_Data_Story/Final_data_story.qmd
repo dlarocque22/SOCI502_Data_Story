@@ -16,7 +16,7 @@ fluctuates across each municipality in BC.
 
 This computational essay examines how social well-being fluctuates
 among the various municipalities in the Greater Victoria Region and the 
-Metro Vancouver Area. As the two largest metro areas in BC, examining 
+Metro Vancouver Area. As the two largest metropolitan areas in BC, examining 
 social well-being scores among the two areas will uncover relative inequalities in
 well-being reports within each area and municipality. To explore
 this relationship, I will use various packages such as Tidyverse to organize
