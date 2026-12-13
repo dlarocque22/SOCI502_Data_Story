@@ -8,7 +8,7 @@ format: pdf
 # Introduction
 
 Well-being is a multi-faceted concept that encapsulates social factors such as 
-economic capital, community cohesion, education levels, and health. Through
+economic capital, community cohesion, education levels, and health [@bcstats2026sei]. Through
 this framework of well-being, researchers can interrogate how forms of geographic
 inequality intersect with these dimensions. This is the goal of the 
 British Columbia (BC) socioeconomic index data, examining how well-being 
@@ -43,6 +43,7 @@ within the code blocks for the spatial mapping visualization.
 library(tidyverse)
 library(sf)
 library(bcmaps)
+library(bcdata)
 library(maptiles)
 library(tidyterra)
 library(ggrepel)
