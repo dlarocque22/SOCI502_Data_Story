@@ -8,10 +8,10 @@ format: pdf
 # Introduction
 
 Well-being is a multi-faceted concept that encapsulates social factors such as 
-economic capital, community cohesion, education levels, and health [@bcstats2026sei]. Through
-this framework of well-being, researchers can interrogate how forms of geographic
+economic capital, community cohesion, education levels, and health [@bcstats2026sei]. 
+Through this framework of well-being, researchers can interrogate how forms of geographic
 inequality intersect with these dimensions. This is the goal of the 
-British Columbia (BC) socioeconomic index data, examining how well-being 
+British Columbia (BC) socioeconomic index (SEI) data, examining how well-being 
 fluctuates across each municipality in BC.
 
 This computational essay examines how social well-being fluctuates
@@ -56,7 +56,7 @@ library(scales)
 The populations of interest for this essay are people living in either the 
 Greater Victoria Region or Metro Vancouver Area. Both of these metropolitan
 areas are located on the West coast of BC and represent the two largest 
-metropolitan areas in BC. Generally, known for their high cost of living and 
+metropolitan areas in BC. Generally known for their high cost of living and 
 affluence, both Greater Victoria and Metro Vancouver represent some of the most 
 expensive areas in Canada. Thus, examining socioeconomic well-being caters well 
 to these geographic regions, as comparisons can be made between each to examine 
@@ -80,6 +80,13 @@ to better accommodate the needs of these communities.
 
 The raw data was obtained by through the BC Data package [@bcstats2026sei; @bcdata], 
 which contains functions to search for datasets on many provincially relevant fields. 
+The bcdc_search() function can be used to obtain the data from scratch. The following
+code can be uncommented to find the data.
+
+```{r}
+# bcdc_search(socioeconomic)
+```
+
 The socioeconomic index data is obtainable through this package and contains 
 social well-being data in each municipal region in BC. It is important to note 
 that SEI data comes in either a detailed model or a longitudinal model, of 
@@ -137,7 +144,7 @@ strengthens confidence in the dataset's integrity.
 # Data Visualization
 
 Two main visualizations were created to understand how SEI differs between 
-municipal regions
+municipal regions.
 
 To get a sense of the data, a lollipop graph was created to visualize the 
 comparative difference in SEI between each municipal region. In addition,

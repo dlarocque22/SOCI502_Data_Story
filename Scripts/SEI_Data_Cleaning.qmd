@@ -85,7 +85,7 @@ cleaned_socioeconomic_index <- cleaned_socioeconomic_index |>
 )
 ```
 
-Let's also rename the columns
+Let's also rename the columns for clairty.
 
 ```{r}
 cleaned_socioeconomic_index <- cleaned_socioeconomic_index |>
@@ -103,7 +103,8 @@ cleaned_socioeconomic_index <- cleaned_socioeconomic_index |>
 ```
 
 Now, lets make it so that the index data only goes up to two decminal
-points.
+points. This is for the sake of cleanliness and because social well-being 
+variables will not see much change across more decimal points.
 
 ```{r}
 #| warning: false
@@ -129,7 +130,9 @@ cleaned_socioeconomic_index |>
   as_tibble()
 ```
 
-I also want to make the age variable an interger without decimal points.
+I also want to make the age variable an integer without decimal points. This is 
+because age is not a central variable to the analysis and age is typically 
+reported in whole numbers.
 
 ```{r}
 age_decimal <- 0
