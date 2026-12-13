@@ -94,7 +94,7 @@ which this analysis uses the latest detailed model from 2023. The SEI dataset
 was constructed through a principal component analysis of the BC Ministry of 
 Education socioeconomic status index, the Canadian Index of Social Resilience, 
 the Canadian Index of Social Vulnerability, and The Canadian Index of 
-Multiple Deprivation. Combining these data sources, the socioeconomic index 
+Multiple Deprivation [@bcstats2026sei]. Combining these data sources, the socioeconomic index 
 (SEI) was created by BC stats. The dataset uses these statistics in tandem with 
 population statistics in all municipal areas to create a holistic and complete 
 dataset containing social well-being variables, a physical health variable,
